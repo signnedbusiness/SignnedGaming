@@ -933,6 +933,24 @@
       box-shadow: var(--glow-green);
     }
 
+    .form-submit:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .form-error {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: 1px solid var(--chrome-mid);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-size: 0.88rem;
+    }
+
+    .form-error a {
+      color: var(--green-neon);
+    }
+
     /* Right side - Discord & socials panel */
     .join-info-panel {
       display: flex;
@@ -1855,7 +1873,8 @@
           <h3>TRYOUT APPLICATION</h3>
           <p class="form-subtitle">Fill out your details to join our esports roster.</p>
 
-          <form id="tryoutForm" onsubmit="return handleTryout(event)">
+          <form id="tryoutForm" name="tryout" method="POST" data-netlify="true" onsubmit="return handleTryout(event)">
+            <input type="hidden" name="form-name" value="tryout">
             <!-- Player Identity -->
             <div class="form-section-label">// Player Identity</div>
             <div class="form-row">
@@ -1980,6 +1999,7 @@
             </div>
 
             <button type="submit" class="form-submit">SUBMIT APPLICATION</button>
+            <p id="formError" class="form-error" role="alert" hidden>Your application was not sent. Your answers are still here. Try again, or message us on <a href="https://discord.gg/JXbUKv5j" target="_blank" rel="noopener noreferrer">Discord</a>.</p>
           </form>
 
           <div id="formSuccess" style="display:none; text-align:center; padding:40px 20px;">
@@ -2661,7 +2681,33 @@
       e.preventDefault();
       const form = document.getElementById('tryoutForm');
       const success = document.getElementById('formSuccess');
+      const error = document.getElementById('formError');
+      const button = form.querySelector('.form-submit');
 
+      if (button.disabled) return false;
+      button.disabled = true;
+      button.textContent = 'SENDING...';
+      error.hidden = true;
+
+      fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(new FormData(form)).toString()
+      })
+        .then(res => {
+          if (res.status !== 200) throw new Error('HTTP ' + res.status);
+          showSuccess(form, success);
+        })
+        .catch(() => {
+          button.disabled = false;
+          button.textContent = 'SUBMIT APPLICATION';
+          error.hidden = false;
+        });
+
+      return false;
+    }
+
+    function showSuccess(form, success) {
       // Animate out
       form.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
       form.style.opacity = '0';
@@ -2678,8 +2724,6 @@
           success.style.transform = 'scale(1)';
         });
       }, 400);
-
-      return false;
     }
 
     // ================================================================
